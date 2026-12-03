@@ -32,6 +32,8 @@ Die Datei muss als `~/.tmux.conf` installiert werden (die F1-Hilfe liest sie von
 | **Rechtsklick ins Pane** | Menü: Wort/Zeile kopieren, einsetzen, teilen, Zoom, SYNC, Maus aus |
 | **Rechtsklick auf Statusleiste** | Menü: Fenster, Sitzungen (wählen/neu/wechseln/trennen), Ausgabe speichern, Mitschnitt, SSH in neuem Pane |
 | **Statusleiste** | Load, RAM, Root-Platte, user@host; Hinweise PREFIX / SYNC / ZOOM / REC / KOPIEREN / MAUS AUS |
+| **Warnungen** | Load gelb über der Zahl der CPU-Kerne; Root-Platte gelb ab 80 %, rot ab 90 % |
+| **Panes** | Titelzeile je Pane (Nummer, Programm, Verzeichnis bzw. ssh-Server) bei geteiltem Fenster; inaktive Panes abgedunkelt; rote Rahmen bei SYNC |
 | **Maus** | Pane wählen, Rand ziehen, scrollen, Fenster in der Leiste anklicken |
 
 Die Menüs öffnen beim **Loslassen** der rechten Maustaste und bleiben offen – funktioniert auch in Terminals, die keine Mausbewegungen melden (z. B. Royal TS).

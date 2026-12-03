@@ -51,6 +51,8 @@
 ##     Prefix x             close pane
 ##     Prefix S             SYNC: type into all panes on/off
 ##     Mouse                click, drag borders, scroll
+##     Pane title           number, program, directory (ssh: server)
+##     Darker pane          = inactive; the bright pane has the cursor
 ##
 ##   COPY / PASTE WITH WINDOWS
 ##     Prefix m             mouse off/on. OFF = like without tmux:
@@ -73,11 +75,13 @@
 ##
 ##   STATUS BAR
 ##     PREFIX               Ctrl+a was pressed
-##     SYNC                 input goes to ALL panes!
+##     SYNC                 input goes to ALL panes! (borders red)
 ##     ZOOM / REC           pane zoomed / logging active
 ##     COPY                 copy mode active (q = exit)
 ##     MOUSE OFF            mouse goes to terminal -> Prefix m = back
 ##     Load | RAM | /       load, memory, root disk (every 10 s)
+##                          load yellow = more than CPU cores,
+##                          / yellow from 80 %, red from 90 %
 ##     name(3) Z            window with 3 panes, zoomed
 ##
 ##   OTHER
@@ -238,9 +242,9 @@ set -g status-right "\
 #{?pane_pipe,#[bg=colour124 fg=colour255 bold] REC #[default] ,}\
 #{?pane_in_mode,#[bg=colour136 fg=colour255 bold] COPY #[default] ,}\
 #{?mouse,,#[bg=colour130 fg=colour255 bold] MOUSE OFF #[default] ,}\
-#[fg=colour245]Load #[fg=colour250]#(cut -d' ' -f1-3 /proc/loadavg) \
+#[fg=colour245]Load #[fg=colour250]#(awk -v n=$(nproc) '{c=($1>n)?\"colour220,bold\":\"colour250\"; print \"#[fg=\" c \"]\" $1 \" \" $2 \" \" $3 \"#[nobold]\"}' /proc/loadavg) \
 #[fg=colour238]| #[fg=colour245]RAM #[fg=colour250]#(free -m | awk '/^Mem/{print int($3/102.4)/10 \"/\" int($2/1024+0.5) \"G\"}') \
-#[fg=colour238]| #[fg=colour245]/ #[fg=colour250]#(df -P / | awk 'NR==2{print $5}') \
+#[fg=colour238]| #[fg=colour245]/ #[fg=colour250]#(df -P / | awk 'NR==2{u=$5+0; c=(u>=90)?\"colour196,bold\":(u>=80)?\"colour220\":\"colour250\"; print \"#[fg=\" c \"]\" $5 \"#[nobold]\"}') \
 #[fg=colour238]| #[fg=colour114]#(whoami)#[fg=colour245]@#[fg=colour75,bold]#h#[nobold] \
 #[fg=colour238]| #[fg=colour250]%Y-%m-%d %H:%M "
 
@@ -249,6 +253,15 @@ setw -g window-status-format " #I:#W#{?#{>:#{window_panes},1},(#{window_panes}),
 setw -g window-status-current-format "#[bg=colour31,fg=colour255,bold] #I:#W#{?#{>:#{window_panes},1},(#{window_panes}),}#{?window_zoomed_flag, Z,} #[default]"
 setw -g window-status-activity-style "fg=colour214"
 
-set -g pane-border-style "fg=colour238"
-set -g pane-active-border-style "fg=colour31"
+# SYNC clearly visible: all borders red while input goes to all panes
+set -g pane-border-style "#{?pane_synchronized,fg=colour196,fg=colour238}"
+set -g pane-active-border-style "#{?pane_synchronized,fg=colour196 bold,fg=colour31}"
+
+# Title above each pane (only with more than one pane): number, program, for ssh the server's window title, otherwise the directory
+set -g pane-border-format " #{?pane_active,#[fg=colour255 bg=colour31 bold],#[fg=colour250]} #P #[default] #{pane_current_command}  #[fg=colour245]#{?#{==:#{pane_current_command},ssh},#{pane_title},#{s|^$HOME|~|:pane_current_path}} "
+set-hook -g window-layout-changed 'if -F "#{>:#{window_panes},1}" "setw pane-border-status top" "setw pane-border-status off"'
+
+# Inactive panes slightly darker, the active pane in normal colours
+set -g window-style "fg=colour247,bg=colour233"
+set -g window-active-style "fg=default,bg=default"
 set -g message-style "bg=colour31,fg=colour255"

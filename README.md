@@ -32,6 +32,8 @@ The file must be installed as `~/.tmux.conf` (the F1 help reads it from there). 
 | **Right-click in a pane** | Menu: copy word/line, paste, split, zoom, SYNC, mouse off |
 | **Right-click on the status bar** | Menu: windows, sessions (choose/new/switch/detach), save output, logging, SSH in new pane |
 | **Status bar** | Load, RAM, root disk, user@host; indicators PREFIX / SYNC / ZOOM / REC / COPY / MOUSE OFF |
+| **Warnings** | Load yellow above CPU core count; root disk yellow from 80 %, red from 90 % |
+| **Panes** | Title bar per pane (number, program, directory or ssh server) when split; inactive panes dimmed; red borders while SYNC is on |
 | **Mouse** | Select pane, drag borders, scroll, click windows in the status bar |
 
 Menus open on **release** of the right mouse button and stay open – this also works in terminals that send no mouse-motion events (e.g. Royal TS).
