@@ -1,0 +1,254 @@
+# ~/.tmux.conf – user-friendly tmux configuration (English)
+# Base works from tmux 2.4, menus and popup need 3.2+ (RHEL 9, Debian 12, Ubuntu 22.04)
+# Reload without restart:  Prefix + r
+
+# ---------------------------------------------------------------
+# Help text for F1 – lines starting with "##" are shown in the popup
+# ---------------------------------------------------------------
+##  ┌──────────────── tmux help ──────────── q = close, ↑↓ scroll ─┐
+##
+##   PREFIX = Ctrl+a  or  Ctrl+b (tmux default) – both work
+##   All default tmux keys keep working.
+##   RIGHT-CLICK in a pane        -> menu: copy, split, zoom
+##   RIGHT-CLICK on status bar    -> menu: windows, sessions, tools
+##   In a menu: click an entry or press its letter, Esc = close
+##
+##   SESSIONS – in the shell (outside tmux)
+##     tmux ls              list all sessions
+##     tmux new -s name     new session "name"
+##     tmux a -t name       attach to session
+##     tmux new -As name    attach, or create if missing
+##     tmux kill-session -t name   end session
+##
+##   SESSIONS – inside tmux
+##     Prefix s             list: ↑↓ select, Enter switch,
+##                          → expand, x kill, q back
+##     Prefix ( / )         previous / next session
+##     Prefix L             last used session
+##     Prefix $             rename session
+##     Prefix d             detach (session keeps running)
+##     Status bar menu      choose/new/rename/detach session
+##
+##   WINDOWS
+##     Prefix c             new window
+##     Prefix ,             rename
+##     Shift ← / →          previous / next
+##     Prefix 1..9          jump directly
+##     Prefix n / p / l     next / previous / last
+##     Prefix w             list all windows
+##     Prefix &             close
+##
+##   PANES
+##     Prefix |  or  %      split side by side
+##     Prefix -  or  "      split top/bottom
+##     Alt + arrow          switch pane (no prefix)
+##     Prefix arrow         switch pane
+##     Prefix o / ;         next / last pane
+##     Prefix Ctrl+arrow    resize (Alt+arrow = steps of 5)
+##     Prefix Space         cycle layouts
+##     Prefix q             show pane numbers
+##     Prefix z             zoom on/off
+##     Prefix x             close pane
+##     Prefix S             SYNC: type into all panes on/off
+##     Mouse                click, drag borders, scroll
+##
+##   COPY / PASTE WITH WINDOWS
+##     Prefix m             mouse off/on. OFF = like without tmux:
+##                          select = copy, right-click = paste
+##                          (status bar shows MOUSE OFF)
+##     Right-click pane     menu: "Mouse off", copy word/line,
+##                          paste (tmux buffer)
+##     Shift + mouse        terminal selection (if supported)
+##     Prefix [             copy mode  (arrows/PgUp to scroll)
+##     v  /  r              select  /  rectangle
+##     y                    copy and exit
+##     Prefix ]             paste
+##     /  ?                 search forward / backward
+##
+##   TOOLS (status bar menu)
+##     Save output          scrollback -> ~/tmux-DATE-TIME.log
+##     Logging on/off       continuous -> ~/tmux-SESSION-WINDOW-PANE.log
+##     SSH in new pane      asks for host
+##     Clear history        clear screen + scrollback
+##
+##   STATUS BAR
+##     PREFIX               Ctrl+a was pressed
+##     SYNC                 input goes to ALL panes!
+##     ZOOM / REC           pane zoomed / logging active
+##     COPY                 copy mode active (q = exit)
+##     MOUSE OFF            mouse goes to terminal -> Prefix m = back
+##     Load | RAM | /       load, memory, root disk (every 10 s)
+##     name(3) Z            window with 3 panes, zoomed
+##
+##   OTHER
+##     Prefix r             reload configuration
+##     Prefix :             enter tmux command
+##     Prefix ?             list all key bindings
+##     F1                   this help
+##  └─────────────────────────────────────────────────────────────────┘
+
+# F1 opens the help: as a popup on tmux 3.2+, otherwise as a window
+if-shell '[ "$(tmux -V | tr -dc 0-9 | cut -c1-2)" -ge 32 ]' \
+  'bind -n F1 display-popup -E -w 74 -h 90% "grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less"' \
+  'bind -n F1 new-window -n Help "grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less"'
+
+# Right-click menus (tmux 3.2+).
+# Plain ASCII menu labels: safe without a UTF-8 locale.
+
+# Menu 1: right-click in a pane
+set -g @panemenu "display-menu -T ' Pane ' -x M -y M \
+  'Help                       F1' h { new-window -n Help 'grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less' } \
+  '' \
+  'Copy word'                    w { set-buffer -w -- '#{q:mouse_word}' ; display 'Copied' } \
+  'Copy line'                    l { set-buffer -w -- '#{q:mouse_line}' ; display 'Copied' } \
+  'Paste (tmux buffer)'          p { paste-buffer } \
+  'Copy mode (select)'           c { copy-mode } \
+  'Mouse off: Windows copy/paste' M { set -g mouse off ; refresh-client -S ; display 'Mouse OFF: terminal select/right-click active. Back: Prefix m' } \
+  '' \
+  'Split side by side         |' '|' { split-window -h -c '#{pane_current_path}' } \
+  'Split top/bottom           -' '-' { split-window -v -c '#{pane_current_path}' } \
+  'Zoom on/off'                  z { resize-pane -Z } \
+  'SYNC to all panes on/off'     s { setw synchronize-panes } \
+  '' \
+  'New window'                   n { new-window -c '#{pane_current_path}' } \
+  'Close pane'                   x { kill-pane }"
+
+# Menu 2: right-click on the status bar
+set -g @statusmenu "display-menu -T ' Windows & Sessions ' -x M -y M -- \
+  '-WINDOWS' '' '' \
+  'Choose window (list)'         w { choose-tree -Zw } \
+  'New window'                   n { new-window } \
+  'Rename window'                r { command-prompt -I '#W' { rename-window -- '%%' } } \
+  'Break pane into window'       b { break-pane } \
+  'Next layout'                  l { next-layout } \
+  'Swap panes'                   t { swap-pane -D } \
+  '' \
+  '-SESSIONS' '' '' \
+  'Choose session (list)'        S { choose-tree -Zs } \
+  'Next session'                 '>' { switch-client -n } \
+  'Previous session'             '<' { switch-client -p } \
+  'New session'                  N { command-prompt -p 'Name of new session:' { new-session -s '%%' } } \
+  'Rename session'               u { command-prompt -I '#S' { rename-session -- '%%' } } \
+  'Detach session'               d { detach-client } \
+  '' \
+  '-TOOLS' '' '' \
+  'Save output to file'          a { run-shell 'tmux capture-pane -pJ -S - -t #{pane_id} > ~/tmux-$(date +%Y%m%d-%H%M%S).log && tmux display \"Saved: ~/tmux-*.log (newest)\"' } \
+  'Logging on/off'               m { pipe-pane -o 'cat >> ~/tmux-#S-#I-#P.log' ; display 'Logging on/off: ~/tmux-#S-#I-#P.log' } \
+  'SSH in new pane'              s { command-prompt -p 'SSH to host:' { split-window -h 'ssh %%' } } \
+  'Clear screen + history'       c { send-keys C-l ; clear-history } \
+  '' \
+  'Help                     F1'  h { new-window -n Help 'grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less' } \
+  'Reload configuration'         R { source-file ~/.tmux.conf ; display 'tmux.conf reloaded' } \
+  'All key bindings'             k { list-keys }"
+
+# Menus open on RELEASE of the right button (MouseUp3): the menu stays open,
+# a click selects an entry – works in terminals that send no mouse-motion events (e.g. Royal TS).
+# Quoted instead of a { } block so older tmux versions read the file without errors.
+if-shell '[ "$(tmux -V | tr -dc 0-9 | cut -c1-2)" -ge 32 ]' \
+  "unbind -n MouseDown3Pane ; unbind -n MouseDown3Status ; unbind -n MouseDown3StatusLeft ; \
+   bind -n MouseUp3Pane select-pane -t = \\; run -C '#{@panemenu}' ; \
+   bind -n MouseUp3Status        run -C '#{@statusmenu}' ; \
+   bind -n MouseUp3StatusLeft    run -C '#{@statusmenu}' ; \
+   bind -n MouseUp3StatusRight   run -C '#{@statusmenu}' ; \
+   bind -n MouseUp3StatusDefault run -C '#{@statusmenu}'"
+
+# ---------------------------------------------------------------
+# Prefix: Ctrl+a (like screen) AND Ctrl+b (tmux default) – both work
+# ---------------------------------------------------------------
+set -g prefix C-a
+set -g prefix2 C-b
+bind C-a send-prefix          # Ctrl+a twice = real Ctrl+a (start of line in bash)
+bind C-b send-prefix -2       # Ctrl+b twice = real Ctrl+b (e.g. vim/less: page up)
+
+# ---------------------------------------------------------------
+# Basic behaviour
+# ---------------------------------------------------------------
+set -g mouse on               # mouse: select pane, drag to resize, scroll
+set -g history-limit 50000    # large scrollback
+set -sg escape-time 10        # no ESC delay (important for vim)
+set -g base-index 1           # number windows from 1 (key 1, not 0)
+setw -g pane-base-index 1
+set -g renumber-windows on    # no gaps after closing a window
+set -g display-time 2000      # show messages for 2 s
+set -g focus-events on
+setw -g monitor-activity on   # highlight activity in background windows
+set -g visual-activity off
+set -g default-terminal "screen-256color"
+set -g set-clipboard on       # send copies to the Windows clipboard via OSC 52 (if the terminal supports it)
+
+# ---------------------------------------------------------------
+# Intuitive key bindings
+# ---------------------------------------------------------------
+# Reload config
+bind r source-file ~/.tmux.conf \; display "tmux.conf reloaded"
+
+# Split with | and -, in the current directory
+bind | split-window -h -c "#{pane_current_path}"
+bind - split-window -v -c "#{pane_current_path}"
+bind c new-window -c "#{pane_current_path}"
+# Default keys stay, but now also open in the current directory
+bind '"' split-window -v -c "#{pane_current_path}"
+bind %   split-window -h -c "#{pane_current_path}"
+
+# Switch panes with Alt+arrows (no prefix)
+bind -n M-Left  select-pane -L
+bind -n M-Right select-pane -R
+bind -n M-Up    select-pane -U
+bind -n M-Down  select-pane -D
+
+# Prefix + arrow (switch) and Prefix + Ctrl/Alt+arrow (resize) are tmux defaults.
+# No custom h/j/k/l/L bindings, so default "Prefix l" (last window) and "Prefix L" (last session) stay.
+
+# Switch windows with Shift+arrow (no prefix)
+bind -n S-Left  previous-window
+bind -n S-Right next-window
+
+# Mouse on/off: OFF = the terminal (Royal TS) selects/copies/pastes on right-click as without tmux
+bind m set -g mouse \; refresh-client -S \; display "Mouse: #{?mouse,ON (tmux menus),OFF (Windows copy/paste)}"
+
+# Same input to all panes (e.g. several servers at once) – on/off
+bind S setw synchronize-panes \; display "synchronize-panes: #{?pane_synchronized,ON,OFF}"
+
+# ---------------------------------------------------------------
+# Copy mode like vim:  Prefix + [  →  v select, y copy, q exit
+# ---------------------------------------------------------------
+setw -g mode-keys vi
+bind -T copy-mode-vi v send -X begin-selection
+bind -T copy-mode-vi y send -X copy-selection-and-cancel
+bind -T copy-mode-vi r send -X rectangle-toggle
+
+# ---------------------------------------------------------------
+# Look: informative status bar
+# ---------------------------------------------------------------
+set -g status-position bottom
+set -g status-interval 10
+set -g status-style "bg=colour235,fg=colour250"
+
+# Left: session, number of windows
+set -g status-left-length 40
+set -g status-left "#[bg=colour31,fg=colour255,bold] #S #[bg=colour238,fg=colour250,nobold] #{session_windows} windows #[default] "
+
+# Right: indicators (only when active) | load | RAM | disk / | user@host | date
+# No "%" inside #() commands: tmux would treat it as a date format.
+set -g status-right-length 150
+set -g status-right "\
+#{?client_prefix,#[bg=colour166 fg=colour255 bold] PREFIX #[default] ,}\
+#{?pane_synchronized,#[bg=colour160 fg=colour255 bold] SYNC #[default] ,}\
+#{?window_zoomed_flag,#[bg=colour61 fg=colour255 bold] ZOOM #[default] ,}\
+#{?pane_pipe,#[bg=colour124 fg=colour255 bold] REC #[default] ,}\
+#{?pane_in_mode,#[bg=colour136 fg=colour255 bold] COPY #[default] ,}\
+#{?mouse,,#[bg=colour130 fg=colour255 bold] MOUSE OFF #[default] ,}\
+#[fg=colour245]Load #[fg=colour250]#(cut -d' ' -f1-3 /proc/loadavg) \
+#[fg=colour238]| #[fg=colour245]RAM #[fg=colour250]#(free -m | awk '/^Mem/{print int($3/102.4)/10 \"/\" int($2/1024+0.5) \"G\"}') \
+#[fg=colour238]| #[fg=colour245]/ #[fg=colour250]#(df -P / | awk 'NR==2{print $5}') \
+#[fg=colour238]| #[fg=colour114]#(whoami)#[fg=colour245]@#[fg=colour75,bold]#h#[nobold] \
+#[fg=colour238]| #[fg=colour250]%Y-%m-%d %H:%M "
+
+# Window list: number, name, pane count (if >1), Z = zoomed
+setw -g window-status-format " #I:#W#{?#{>:#{window_panes},1},(#{window_panes}),}#{?window_zoomed_flag, Z,} "
+setw -g window-status-current-format "#[bg=colour31,fg=colour255,bold] #I:#W#{?#{>:#{window_panes},1},(#{window_panes}),}#{?window_zoomed_flag, Z,} #[default]"
+setw -g window-status-activity-style "fg=colour214"
+
+set -g pane-border-style "fg=colour238"
+set -g pane-active-border-style "fg=colour31"
+set -g message-style "bg=colour31,fg=colour255"

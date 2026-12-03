@@ -1,48 +1,63 @@
 # tmux-config
 
-Benutzerfreundliche tmux-Konfiguration für den Admin-Alltag: Rechtsklick-Menüs, eingebaute Hilfe (F1), informative Statusleiste. Alle Standard-Tasten von tmux funktionieren weiterhin.
+**English** | [Deutsch](README.de.md)
+
+A user-friendly tmux configuration for day-to-day admin work: right-click menus, built-in help (F1), an informative status bar. All default tmux keys keep working.
+
+Available in two languages (menus, help, status bar):
+
+| File | Language |
+|---|---|
+| [`tmux.conf.en`](tmux.conf.en) | English |
+| [`tmux.conf.de`](tmux.conf.de) | Deutsch |
 
 ## Installation
 
 ```bash
-cp ~/.tmux.conf ~/.tmux.conf.bak 2>/dev/null   # vorhandene Konfiguration sichern
-curl -fsSL https://raw.githubusercontent.com/mrAibo/tmux-config/main/.tmux.conf -o ~/.tmux.conf
-tmux kill-server; tmux                          # Achtung: beendet alle laufenden Sitzungen
+cp ~/.tmux.conf ~/.tmux.conf.bak 2>/dev/null   # back up an existing config
+curl -fsSL https://raw.githubusercontent.com/mrAibo/tmux-config/main/tmux.conf.en -o ~/.tmux.conf
+tmux kill-server; tmux                          # careful: ends all running sessions
 ```
 
-tmux liest die Datei nur beim Start des Servers. Spätere Änderungen lädst du mit **Prefix r** nach.
+The file must be installed as `~/.tmux.conf` (the F1 help reads it from there). tmux reads it only when the server starts; later changes are reloaded with **Prefix r**.
 
-**Voraussetzung:** tmux ≥ 3.2 für alle Funktionen (getestet mit 3.3a und 3.4). Ab 2.4 läuft die Grundkonfiguration; Menüs und Popup-Hilfe fallen dann weg.
+**Requirements:** tmux ≥ 3.2 for all features (tested with 3.3a and 3.4). From 2.4 the base config works; menus and the help popup are skipped.
 
-## Funktionen
+## Features
 
 | | |
 |---|---|
-| **Prefix** | `Ctrl+a` **und** `Ctrl+b` (zweimal drücken = Taste an die Shell) |
-| **Hilfe** | `F1` – Übersicht aller Tasten im Popup (`q` schließt) |
-| **Rechtsklick ins Pane** | Menü: Wort/Zeile kopieren, einsetzen, teilen, Zoom, SYNC |
-| **Rechtsklick auf Statusleiste** | Menü: Fenster, Sitzungen (wählen/neu/wechseln/trennen), Ausgabe speichern, Mitschnitt, SSH in neuem Pane |
-| **Statusleiste** | Load, RAM, Root-Platte, user@host; Hinweise PREFIX / SYNC / ZOOM / REC / KOPIEREN |
-| **Maus** | Pane wählen, Rand ziehen, scrollen, Fenster in der Leiste anklicken |
+| **Prefix** | `Ctrl+a` **and** `Ctrl+b` (press twice to send the key to the shell) |
+| **Help** | `F1` – overview of all keys in a popup (`q` closes) |
+| **Right-click in a pane** | Menu: copy word/line, paste, split, zoom, SYNC, mouse off |
+| **Right-click on the status bar** | Menu: windows, sessions (choose/new/switch/detach), save output, logging, SSH in new pane |
+| **Status bar** | Load, RAM, root disk, user@host; indicators PREFIX / SYNC / ZOOM / REC / COPY / MOUSE OFF |
+| **Mouse** | Select pane, drag borders, scroll, click windows in the status bar |
 
-Die Menüs öffnen beim **Loslassen** der rechten Maustaste und bleiben offen – funktioniert auch in Terminals, die keine Mausbewegungen melden (z. B. Royal TS).
+Menus open on **release** of the right mouse button and stay open – this also works in terminals that send no mouse-motion events (e.g. Royal TS).
 
-## Wichtigste Tasten
+## Copy & paste with the Windows clipboard
 
-| Taste | Aktion |
+With mouse support on, tmux receives every click, so the terminal's own right-click paste does not work. Press **Prefix m** (or right-click → *Mouse off*) to hand the mouse back to the terminal: select = copy, right-click = paste, as without tmux. The status bar shows **MOUSE OFF**; **Prefix m** switches back.
+
+Copies made in tmux are also sent to the Windows clipboard via OSC 52 if the terminal supports it.
+
+## Most important keys
+
+| Key | Action |
 |---|---|
-| `Prefix \|` oder `%` | teilen nebeneinander |
-| `Prefix -` oder `"` | teilen untereinander |
-| `Alt` + Pfeil | Pane wechseln (ohne Prefix) |
-| `Shift` + ←/→ | Fenster wechseln (ohne Prefix) |
-| `Prefix S` | Eingabe an alle Panes (SYNC) an/aus |
-| `Prefix s` | Sitzungen wählen |
-| `Prefix [` | Kopiermodus (vi: `v` markieren, `y` kopieren) |
-| `Shift` + Maus | Terminal-eigene Auswahl → Windows-Zwischenablage |
-| `Prefix r` | Konfiguration neu laden |
+| `Prefix \|` or `%` | split side by side |
+| `Prefix -` or `"` | split top/bottom |
+| `Alt` + arrow | switch pane (no prefix) |
+| `Shift` + ←/→ | switch window (no prefix) |
+| `Prefix S` | type into all panes (SYNC) on/off |
+| `Prefix s` | choose session |
+| `Prefix m` | mouse on/off (Windows copy/paste) |
+| `Prefix [` | copy mode (vi: `v` select, `y` copy) |
+| `Prefix r` | reload configuration |
 
-Die vollständige Übersicht zeigt `F1`. Der Hilfetext steht in der `.tmux.conf` selbst (Zeilen mit `##`).
+`F1` shows the full overview. The help text lives in the config file itself (lines starting with `##`).
 
-## Lizenz
+## License
 
 [MIT](LICENSE)

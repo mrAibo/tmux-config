@@ -52,9 +52,13 @@
 ##     Prefix S             SYNC: Eingabe an alle Panes an/aus
 ##     Maus                 klicken, Rand ziehen, scrollen
 ##
-##   KOPIEREN
-##     Shift + Maus         Terminal-Auswahl -> Windows-Zwischenablage
-##     Rechtsklick Pane     Wort/Zeile kopieren, Text einsetzen
+##   KOPIEREN / EINFÜGEN MIT WINDOWS
+##     Prefix m             Maus aus/an. AUS = wie ohne tmux:
+##                          markieren = kopieren, Rechtsklick = einfügen
+##                          (Statusleiste zeigt MAUS AUS)
+##     Rechtsklick Pane     Menü: "Maus aus", Wort/Zeile kopieren,
+##                          Text einsetzen (tmux-Puffer)
+##     Shift + Maus         Terminal-Auswahl (falls unterstützt)
 ##     Prefix [             Kopiermodus  (Pfeile/PgUp scrollen)
 ##     v  /  r              markieren  /  Rechteck
 ##     y                    kopieren und beenden
@@ -72,6 +76,7 @@
 ##     SYNC                 Eingabe geht an ALLE Panes!
 ##     ZOOM / REC           Pane vergrößert / Mitschnitt läuft
 ##     KOPIEREN             Kopiermodus aktiv (q = beenden)
+##     MAUS AUS             Maus beim Terminal -> Prefix m = zurück
 ##     Load | RAM | /       Last, Speicher, Root-Platte (alle 10 s)
 ##     name(3) Z            Fenster mit 3 Panes, gezoomt
 ##
@@ -84,20 +89,21 @@
 
 # F1 öffnet die Hilfe: ab tmux 3.2 als Popup, sonst als eigenes Fenster
 if-shell '[ "$(tmux -V | tr -dc 0-9 | cut -c1-2)" -ge 32 ]' \
-  'bind -n F1 display-popup -E -w 68 -h 90% "grep ^## ~/.tmux.conf | cut -c4- | less"' \
-  'bind -n F1 new-window -n Hilfe "grep ^## ~/.tmux.conf | cut -c4- | less"'
+  'bind -n F1 display-popup -E -w 74 -h 90% "grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less"' \
+  'bind -n F1 new-window -n Hilfe "grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less"'
 
 # Rechtsklick-Menüs (ab tmux 3.2).
 # Menütexte ohne Umlaute: sicher auch ohne UTF-8-Locale.
 
 # Menü 1: Rechtsklick ins Pane
 set -g @panemenu "display-menu -T ' Pane ' -x M -y M \
-  'Hilfe                      F1' h { new-window -n Hilfe 'grep ^## ~/.tmux.conf | cut -c4- | less' } \
+  'Hilfe                      F1' h { new-window -n Hilfe 'grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less' } \
   '' \
-  'Wort kopieren'                w { set-buffer -- '#{q:mouse_word}' } \
-  'Zeile kopieren'               l { set-buffer -- '#{q:mouse_line}' } \
-  'Text einsetzen'               p { paste-buffer } \
+  'Wort kopieren'                w { set-buffer -w -- '#{q:mouse_word}' ; display 'Kopiert' } \
+  'Zeile kopieren'               l { set-buffer -w -- '#{q:mouse_line}' ; display 'Kopiert' } \
+  'Text einsetzen (tmux)'        p { paste-buffer } \
   'Kopiermodus (markieren)'      c { copy-mode } \
+  'Maus aus: Windows-Copy/Paste' M { set -g mouse off ; refresh-client -S ; display 'Maus AUS: Royal-TS-Markieren/Rechtsklick aktiv. Zurueck: Prefix m' } \
   '' \
   'Teilen nebeneinander       |' '|' { split-window -h -c '#{pane_current_path}' } \
   'Teilen untereinander       -' '-' { split-window -v -c '#{pane_current_path}' } \
@@ -131,7 +137,7 @@ set -g @statusmenu "display-menu -T ' Fenster & Sitzung ' -x M -y M -- \
   'SSH in neuem Pane'            s { command-prompt -p 'SSH zu Host:' { split-window -h 'ssh %%' } } \
   'Bildschirm + Verlauf leeren'  c { send-keys C-l ; clear-history } \
   '' \
-  'Hilfe                    F1'  h { new-window -n Hilfe 'grep ^## ~/.tmux.conf | cut -c4- | less' } \
+  'Hilfe                    F1'  h { new-window -n Hilfe 'grep ^## ~/.tmux.conf | cut -c4- | LESSCHARSET=utf-8 less' } \
   'Konfiguration neu laden'      R { source-file ~/.tmux.conf ; display 'tmux.conf neu geladen' } \
   'Alle Tastenkuerzel'           k { list-keys }"
 
@@ -197,6 +203,9 @@ bind -n M-Down  select-pane -D
 bind -n S-Left  previous-window
 bind -n S-Right next-window
 
+# Maus an/aus: AUS = Terminal (Royal TS) markiert/kopiert/fügt per Rechtsklick ein wie ohne tmux
+bind m set -g mouse \; refresh-client -S \; display "Maus: #{?mouse,AN (tmux-Menues),AUS (Windows-Copy/Paste)}"
+
 # Gleiche Eingabe in alle Panes (z. B. mehrere Server parallel) – an/aus
 bind S setw synchronize-panes \; display "synchronize-panes: #{?pane_synchronized,AN,AUS}"
 
@@ -228,6 +237,7 @@ set -g status-right "\
 #{?window_zoomed_flag,#[bg=colour61 fg=colour255 bold] ZOOM #[default] ,}\
 #{?pane_pipe,#[bg=colour124 fg=colour255 bold] REC #[default] ,}\
 #{?pane_in_mode,#[bg=colour136 fg=colour255 bold] KOPIEREN #[default] ,}\
+#{?mouse,,#[bg=colour130 fg=colour255 bold] MAUS AUS #[default] ,}\
 #[fg=colour245]Load #[fg=colour250]#(cut -d' ' -f1-3 /proc/loadavg) \
 #[fg=colour238]| #[fg=colour245]RAM #[fg=colour250]#(free -m | awk '/^Mem/{print int($3/102.4)/10 \"/\" int($2/1024+0.5) \"G\"}') \
 #[fg=colour238]| #[fg=colour245]/ #[fg=colour250]#(df -P / | awk 'NR==2{print $5}') \
